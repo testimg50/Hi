@@ -1,0 +1,31 @@
+name: build-apk
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Unzip source
+        run: unzip -q src.zip
+      - name: Download Stockfish (official)
+        run: |
+          curl -L -o sf.tar.gz https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-android-arm64-universal.tar.gz
+          tar xzf sf.tar.gz stockfish/stockfish-android-arm64-universal
+          mkdir -p src/app/src/main/jniLibs/arm64-v8a
+          cp stockfish/stockfish-android-arm64-universal src/app/src/main/jniLibs/arm64-v8a/libstockfish.so
+      - name: Build
+        working-directory: src
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chessSmart-apk
+          path: src/app/build/outputs/apk/debug/app-debug.apk
